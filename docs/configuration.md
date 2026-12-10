@@ -74,10 +74,40 @@ client) or per artifact, as named.
 | `RENDERDESK_MAX_COMMENTS_PER_ARTIFACT` | `500` | Comments allowed on one artifact. |
 | `RENDERDESK_MAX_COMMENT_BYTES_PER_ARTIFACT` | `2000000` | Total size of all comments on one artifact, in bytes. |
 
+## Database
+
+Everything renderdesk stores — users, connections, artifacts, versions,
+comments, shares, OAuth state — lives in one database. SQLite is the default
+and needs no setup. Postgres is available as an opt-in backend for
+deployments that want a server database, set through
+`RENDERDESK_DATABASE_URL`.
+
+| Variable | Default | Description |
+|---|---|---|
+| `RENDERDESK_DATABASE_PATH` | `./data/renderdesk.db` | Where the SQLite database lives. Used only when `RENDERDESK_DATABASE_URL` is unset. In the Docker image this resolves to `/app/data/renderdesk.db` — mount a persistent volume at `/app/data`, or every restart loses all data. |
+| `RENDERDESK_DATABASE_URL` | unset | Optional full SQLAlchemy URL, e.g. `postgresql+psycopg://renderdesk:secret@postgres:5432/renderdesk`. When set, it wins over `RENDERDESK_DATABASE_PATH`. Bare `postgresql://` URLs are pointed at the bundled psycopg 3 driver automatically. |
+
+Migrations run automatically at startup against whichever database is
+configured, so a fresh, empty Postgres database needs nothing more than the
+URL and the usual required settings.
+
+Two things to know before switching an existing deployment:
+
+- **There is no built-in SQLite → Postgres data migration.** Pointing
+  `RENDERDESK_DATABASE_URL` at an empty database gives you a working but
+  empty renderdesk; existing rows have to be copied over separately (for
+  example with `pgloader`, or by exporting the SQLite tables in foreign-key
+  order). The old SQLite file is left untouched, so switching back is just
+  unsetting the variable.
+- **Postgres does not make renderdesk multi-worker.** Every rate-limit and
+  login-lockout counter, the OIDC/OAuth signing keys, and the per-connection
+  quota locks are process-local state; `uvicorn --workers > 1` breaks those
+  regardless of the database. What Postgres removes is SQLite's
+  single-writer serialization, not the single-process requirement.
+
 ## Expiry and storage
 
 | Variable | Default | Description |
 |---|---|---|
 | `RENDERDESK_TOKEN_EXPIRY_DAYS` | `90` | How long a personal token lasts after it is created. |
 | `RENDERDESK_SESSION_EXPIRY_DAYS` | `30` | How long a dashboard login lasts. |
-| `RENDERDESK_DATABASE_PATH` | `./data/renderdesk.db` | Where the SQLite database lives. In the Docker image this resolves to `/app/data/renderdesk.db` — mount a persistent volume at `/app/data`, or every restart loses all data. |

@@ -4,16 +4,15 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 import renderdesk.models  # noqa: F401 — registers models on Base.metadata
-from renderdesk.config import settings
-from renderdesk.db import Base
+from renderdesk.db import Base, sqlalchemy_sync_url
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
 
-# Use the same DATABASE_PATH the app uses, via a plain sync driver — Alembic
+# Use the same database the app uses, via a plain sync driver — Alembic
 # runs migrations synchronously regardless of the app's async engine.
-config.set_main_option("sqlalchemy.url", f"sqlite:///{settings.database_path}")
+config.set_main_option("sqlalchemy.url", sqlalchemy_sync_url())
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.

@@ -8,6 +8,10 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="RENDERDESK_", env_file=".env")
 
     database_path: str = "./data/renderdesk.db"
+    # Optional full SQLAlchemy URL, e.g.
+    # postgresql+psycopg://user:pass@host:5432/renderdesk. When set it wins
+    # over database_path; when unset the SQLite file above is used.
+    database_url: str | None = None
     # No default: this seeds every self-referencing URL the app generates
     # (artifact links, OAuth issuer/redirect URIs). A silent localhost
     # fallback in production would produce links that work for no one —

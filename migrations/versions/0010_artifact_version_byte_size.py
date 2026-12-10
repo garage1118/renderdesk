@@ -57,11 +57,16 @@ def upgrade() -> None:
     # length(CAST(x AS BLOB)) is SQLite's byte length; bare length() on
     # TEXT counts characters, which would understate any non-ASCII content
     # and disagree with Artifact.byte_size (len(content.encode()) in
-    # tools.py). SQLite-specific, which is fine in a migration — the app
-    # code this backfills for just reads the column.
-    op.execute(
-        "UPDATE artifact_versions SET byte_size = length(CAST(content AS BLOB)) WHERE byte_size IS NULL"
-    )
+    # tools.py). Postgres has no BLOB type and spells the same measurement
+    # octet_length(), so the backfill picks its expression per dialect.
+    if bind.dialect.name == "postgresql":
+        op.execute(
+            "UPDATE artifact_versions SET byte_size = octet_length(content) WHERE byte_size IS NULL"
+        )
+    else:
+        op.execute(
+            "UPDATE artifact_versions SET byte_size = length(CAST(content AS BLOB)) WHERE byte_size IS NULL"
+        )
 
 
 def downgrade() -> None:
